@@ -258,4 +258,7 @@ namespace shim {
 
     }
 
+#ifdef __APPLE__
+    pid_t fork_refused();
+#endif
 }

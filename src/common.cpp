@@ -505,6 +505,20 @@ uint32_t shim::arc4random() {
     return u;
 }
 
+#ifdef __APPLE__
+// A forked child cannot use Mach ports, so game code that keeps running after fork() (crash-handler style
+// fork without exec) dies in its first pthread_create and shows a crash dialog. Refuse the fork and the game
+// takes its no-child path. MCPELAUNCHER_ALLOW_FORK=1 restores the old behavior.
+pid_t shim::fork_refused() {
+    static const bool allow = getenv("MCPELAUNCHER_ALLOW_FORK") != nullptr;
+    if (allow)
+        return ::fork();
+    Log::warn("Shim", "fork() refused: forked children cannot use Mach ports on macOS");
+    errno = EAGAIN;
+    return -1;
+}
+#endif
+
 void shim::add_common_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
     list.insert(list.end(), {
         {"__errno", bionic::get_errno},
@@ -779,8 +793,13 @@ void shim::add_unistd_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
         {"getpgrp", WithErrnoUpdate(::getpgrp)},
         {"geteuid", WithErrnoUpdate(::geteuid)},
         {"getegid", WithErrnoUpdate(::getegid)},
+#ifdef __APPLE__
+        {"fork", WithErrnoUpdate(shim::fork_refused)},
+        {"vfork", WithErrnoUpdate(shim::fork_refused)},
+#else
         {"fork", WithErrnoUpdate(::fork)},
         {"vfork", WithErrnoUpdate(::vfork)},
+#endif
         {"isatty", WithErrnoUpdate(::isatty)},
         {"link", WithErrnoUpdate(IOREWRITE2(::link))},
         {"symlink", WithErrnoUpdate(IOREWRITE2(::symlink))},
