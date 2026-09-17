@@ -581,6 +581,8 @@ void shim::add_stdlib_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
         {"atoi", atoi},
         {"atol", atol},
         {"atoll", atoll},
+        {"ldiv", ldiv},
+        {"lldiv", lldiv},
         {"strtod", ARMHFREWRITE(WithErrnoUpdate(strtod))},
         {"strtof", ARMHFREWRITE(WithErrnoUpdate(strtof))},
         {"strtold", ARMHFREWRITE(WithErrnoUpdate(strtold))},
