@@ -868,6 +868,11 @@ void shim::add_signal_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
         {"sigprocmask", +[](int __how, const void * __set, void * __oset) -> int {
             return 0;
         }},
+        // Bionic's sigset_t layout differs from the host's. Keep this consistent with the
+        // existing signal-mask shim instead of passing Android memory to host pthreads.
+        {"pthread_sigmask", +[](int __how, const void * __set, void * __oset) -> int {
+            return 0;
+        }},
         {"sigemptyset", +[](void*) -> int {
             return 0;
         }},
