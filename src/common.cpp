@@ -840,6 +840,37 @@ void shim::add_unistd_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
     });
 }
 
+static int bionic_pthread_sigmask(int how, const void *set, void *oldset) {
+    sigset_t host_set;
+    sigset_t host_oldset;
+    const sigset_t *host_set_ptr = nullptr;
+
+    if (set != nullptr) {
+        uint64_t bionic_set = 0;
+        memcpy(&bionic_set, set, sizeof(bionic_set));
+        sigemptyset(&host_set);
+        for (int signal = 1; signal <= 64; ++signal) {
+            if ((bionic_set & (UINT64_C(1) << (signal - 1))) != 0) {
+                sigaddset(&host_set, signal);
+            }
+        }
+        host_set_ptr = &host_set;
+    }
+
+    int result = ::pthread_sigmask(how, host_set_ptr,
+                                   oldset != nullptr ? &host_oldset : nullptr);
+    if (result == 0 && oldset != nullptr) {
+        uint64_t bionic_oldset = 0;
+        for (int signal = 1; signal <= 64; ++signal) {
+            if (sigismember(&host_oldset, signal) == 1) {
+                bionic_oldset |= UINT64_C(1) << (signal - 1);
+            }
+        }
+        memcpy(oldset, &bionic_oldset, sizeof(bionic_oldset));
+    }
+    return result;
+}
+
 void shim::add_signal_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
     list.insert(list.end(), {
         // Stub this binding until https://github.com/minecraft-linux/libc-shim/issues/9 is resolved, the current implementation currupts the stack
@@ -870,11 +901,8 @@ void shim::add_signal_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
         {"sigprocmask", +[](int __how, const void * __set, void * __oset) -> int {
             return 0;
         }},
-        // Bionic's sigset_t layout differs from the host's. Keep this consistent with the
-        // existing signal-mask shim instead of passing Android memory to host pthreads.
-        {"pthread_sigmask", +[](int __how, const void * __set, void * __oset) -> int {
-            return 0;
-        }},
+        // Bionic uses a 64-bit signal set while glibc uses a larger sigset_t.
+        {"pthread_sigmask", bionic_pthread_sigmask},
         {"sigemptyset", +[](void*) -> int {
             return 0;
         }},
