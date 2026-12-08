@@ -17,6 +17,18 @@ int shim::strerror_r(int err, char* buf, size_t len) {
 #endif
 }
 
+char *shim::gnu_strerror_r(int err, char* buf, size_t len) {
+    // Bionic exposes both the POSIX int-returning and GNU pointer-returning ABI.
+    // In particular, Minecraft 1.26.60's libraries import __gnu_strerror_r.
+#ifdef __USE_GNU
+    return ::strerror_r(bionic::translate_errno_to_host(err), buf, len);
+#else
+    if (::strerror_r(bionic::translate_errno_to_host(err), buf, len) == 0)
+        return buf;
+    return shim::strerror(err);
+#endif
+}
+
 #ifdef ERRNO_TRANSLATION
 
 thread_local int shim::bionic::errno_value;

@@ -110,6 +110,8 @@ namespace shim {
 
     int sendfile(int src, int dst, bionic::off_t *offset, size_t count);
 
+    void *__memchr_chk(const void *src, int c, size_t len, size_t src_len);
+
     void *__memcpy_chk(void *dst, const void *src, size_t size, size_t max_len);
 
     void *__memmove_chk(void *dst, const void *src, size_t size, size_t max_len);
@@ -135,6 +137,7 @@ namespace shim {
     int gettimeofday(bionic::timeval *tv, void *p);
 
     ssize_t __read_chk(int fd, void* buf, size_t count, size_t buf_size);
+    ssize_t __pread64_chk(int fd, void *buf, size_t count, bionic::off_t offset, size_t buf_size);
 
     ssize_t __recvfrom_chk(int socket, void* buf, size_t len, size_t buf_size,
                         int flags, sockaddr* src_addr, socklen_t* addrlen);

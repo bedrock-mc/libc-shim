@@ -39,6 +39,8 @@ namespace shim {
 
     int strerror_r(int err, char* buf, size_t len);
 
+    char *gnu_strerror_r(int err, char* buf, size_t len);
+
 
     namespace detail {
 
