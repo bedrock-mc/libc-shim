@@ -803,6 +803,7 @@ void shim::add_unistd_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
         {"lseek64", WithErrnoUpdate(::_lseek64)},
         {"close", WithErrnoUpdate(::close)},
         {"read", WithErrnoUpdate(::read)},
+        {"__pread_chk", abort},
         {"__read_chk", __read_chk},
         {"__pread64_chk", WithErrnoUpdate(__pread64_chk)},
         {"__write_chk", __write_chk},
@@ -876,7 +877,7 @@ void shim::add_unistd_shimmed_symbols(std::vector<shim::shimmed_symbol> &list) {
         {"__system_property_foreach", (void*)stub},
         {"fputwc", (void*)stub},
         {"__system_property_read", (void*)stub},
-        {"abs", (void*)stub},
+        {"abs", (void*)llabs},
         {"utimes", (void*)stub},
         {"__strrchr_chk", (void*)stub},
     });
